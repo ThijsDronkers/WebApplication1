@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using WebApplication1.Data;
 using WebApplication1.Services;
@@ -19,6 +20,7 @@ namespace WebApplication1
             builder.Services.AddOpenApi();
             builder.Services.AddDbContext<PortfolioDBContext>(options =>
                 options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+            builder.Services.AddIdentity<IdentityUser, IdentityRole>().AddEntityFrameworkStores<PortfolioDBContext>();
             builder.Services.AddScoped<IProjectService, ProjectService>();
             builder.Services.AddScoped<IBlogpostService, BlogpostService>();
 
@@ -30,11 +32,14 @@ namespace WebApplication1
                 app.MapOpenApi();
                 app.UseSwagger();
                 app.UseSwaggerUI();
+               
             }
 
             app.UseHttpsRedirection();
 
+            app.UseAuthentication();
             app.UseAuthorization();
+            
 
 
             app.MapControllers();
