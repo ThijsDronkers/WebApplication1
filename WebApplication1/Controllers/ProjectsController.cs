@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using WebApplication1.Dtos;
 using WebApplication1.Services;
 
@@ -34,6 +35,7 @@ namespace WebApplication1.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "Editor,Admin")]
         public async Task<ActionResult<ProjectDto>> Create(ProjectInputDto input)
         {
             ProjectDto project = await _projectService.CreateAsync(input);
@@ -41,6 +43,7 @@ namespace WebApplication1.Controllers
         }
 
         [HttpPut("{id}")]
+        [Authorize(Roles = "Editor,Admin")]
         public async Task<IActionResult> Update(int id, ProjectInputDto input)
         {
             bool gelukt = await _projectService.UpdateAsync(id, input);
@@ -52,6 +55,7 @@ namespace WebApplication1.Controllers
         }
 
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Editor,Admin")]
         public async Task<IActionResult> Delete(int id)
         {
             bool gelukt = await _projectService.DeleteAsync(id);

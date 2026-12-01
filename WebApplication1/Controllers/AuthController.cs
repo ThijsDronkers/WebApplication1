@@ -19,7 +19,7 @@ namespace WebApplication1.Controllers
             _signInManager = signInManager;
         }
        
-        [HttpPost("aanmelden")]
+        [HttpPost("register")]
         public async Task<IActionResult> Register(RegisterDto dto)
         {
             IdentityUser gebruiker = new IdentityUser
@@ -39,8 +39,8 @@ namespace WebApplication1.Controllers
             return Ok();
         }
         
-        [HttpPost("inloggen")]
-        public async Task<IActionResult> Inloggen(LoginDto dto)
+        [HttpPost("login")]
+        public async Task<IActionResult> Login(LoginDto dto)
         {
             var resultaat = await _signInManager.PasswordSignInAsync(
                 dto.Email, dto.Password, isPersistent: false, lockoutOnFailure: false);
@@ -51,6 +51,13 @@ namespace WebApplication1.Controllers
             }
 
             return Ok();
+        }
+
+        [HttpPost("logout")]
+        public async Task<IActionResult> Logout()
+        {
+            await _signInManager.SignOutAsync();
+            return NoContent();
         }
     }
 }
