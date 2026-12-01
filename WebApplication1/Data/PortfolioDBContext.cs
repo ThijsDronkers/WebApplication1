@@ -5,7 +5,7 @@ using WebApplication1.Entities;
 
 namespace WebApplication1.Data
 {
-    public class PortfolioDBContext : DbContext
+    public class PortfolioDBContext : IdentityDbContext<IdentityUser>
     {
         public PortfolioDBContext(DbContextOptions<PortfolioDBContext> options) : base(options)
         {
