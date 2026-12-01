@@ -30,6 +30,7 @@ namespace WebApplication1
             using (var scope = app.Services.CreateScope())
             {
                 await RoleSeeder.SeedRollenAsync(scope.ServiceProvider);
+                await UserSeeder.SeedGebruikersAsync(scope.ServiceProvider, app.Configuration);
             }
 
                 // Configure the HTTP request pipeline.
