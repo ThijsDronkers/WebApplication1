@@ -8,7 +8,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using WebApplication1.Data;
 
-    
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
+
 namespace WebApplication1.Tests
 {
     public class TestApiFactory : WebApplicationFactory<Program>
