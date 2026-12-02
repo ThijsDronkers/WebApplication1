@@ -27,14 +27,17 @@ namespace WebApplication1
 
             var app = builder.Build();
 
-            using (var scope = app.Services.CreateScope())
+            if (!app.Environment.IsEnvironment("Testing"))
             {
-                await RoleSeeder.SeedRollenAsync(scope.ServiceProvider);
-                await UserSeeder.SeedGebruikersAsync(scope.ServiceProvider, app.Configuration);
+                using (var scope = app.Services.CreateScope())
+                {
+                    await RoleSeeder.SeedRollenAsync(scope.ServiceProvider);
+                    await UserSeeder.SeedGebruikersAsync(scope.ServiceProvider, app.Configuration);
+                }
             }
 
-                // Configure the HTTP request pipeline.
-                if (app.Environment.IsDevelopment())
+            // Configure the HTTP request pipeline.
+            if (app.Environment.IsDevelopment())
                 {
                     app.MapOpenApi();
                     app.UseSwagger();
