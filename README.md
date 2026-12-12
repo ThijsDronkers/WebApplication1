@@ -406,6 +406,18 @@ Workflow-run: `verify` ✔, `publish` ✔, `deploy` ✔.
 | `POST /api/projects` als Gast | `403` |
 | `/projects/1` direct openen | `200` (nginx geeft `index.html`) |
 
+### Tweede publicatie
+
+Zichtbare wijziging: de styling van mijn portfolio uit opdracht 2 overgenomen, en de footer van `versie 1` naar `versie 2`. De workflow-run gaf `verify` ✔, `publish` ✔ en `deploy` ✔.
+
+| | Vóór de deploy | Na de deploy |
+|---|---|---|
+| Footer | `versie 1` | `versie 2` |
+| `GET /api/projects` | "Eerste project" | "Eerste project" |
+| `GET /api/blogposts` | "Eerste blogpost" | "Eerste blogpost" |
+
+De data blijft bewaard, omdat de database niet opnieuw wordt gemaakt. De workflow voert alleen nieuwe migraties uit.
+
 ## AI-gebruik
 
 <!-- Vul dit zelf eerlijk aan per onderdeel, zoals de rubric vraagt. -->
