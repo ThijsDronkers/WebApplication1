@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using WebApplication1.Dtos;
@@ -51,6 +53,15 @@ namespace WebApplication1.Controllers
             }
 
             return Ok();
+        }
+
+        // De React-app vraagt na een refresh op wie er ingelogd is (de cookie blijft bestaan).
+        [Authorize]
+        [HttpGet("me")]
+        public IActionResult Me()
+        {
+            string[] rollen = User.FindAll(ClaimTypes.Role).Select(c => c.Value).ToArray();
+            return Ok(new { email = User.Identity!.Name, roles = rollen });
         }
 
         [HttpPost("logout")]
