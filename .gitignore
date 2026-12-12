@@ -361,3 +361,14 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Geheimen en lokale instellingen
+.env
+.env.*
+!.env.example
+
+# Frontend
+node_modules/
+dist/
+
+# EF-migratiebundle
+out/
