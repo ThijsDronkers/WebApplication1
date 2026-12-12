@@ -17,7 +17,7 @@ namespace WebApplication1.Tests
         public async Task GetAll_ZonderInloggen_Geeft200()
         {
             // Arrange
-            HttpClient client = _factory.CreateClient();
+            HttpClient client = _factory.CreateApiClient();
             // Act
             HttpResponseMessage response = await client.GetAsync("/api/projects");
             // Assert
@@ -40,7 +40,7 @@ namespace WebApplication1.Tests
         public async Task GetById_OnbekendId_Geeft404()
         {
             // Arrange
-            HttpClient client = _factory.CreateClient();
+            HttpClient client = _factory.CreateApiClient();
             // Act
             HttpResponseMessage response = await client.GetAsync("/api/projects/999999");
             // Assert
@@ -51,7 +51,7 @@ namespace WebApplication1.Tests
         public async Task Post_ZonderInloggen_Geeft401()
         {
             // Arrange
-            HttpClient client = _factory.CreateClient();
+            HttpClient client = _factory.CreateApiClient();
             // Act
             HttpResponseMessage response = await client.PostAsJsonAsync("/api/projects", TestData.Project);
             // Assert
@@ -62,7 +62,7 @@ namespace WebApplication1.Tests
         public async Task Put_ZonderInloggen_Geeft401()
         {
             // Arrange
-            HttpClient client = _factory.CreateClient();
+            HttpClient client = _factory.CreateApiClient();
             // Act
             HttpResponseMessage response = await client.PutAsJsonAsync("/api/projects/1", TestData.Project);
             // Assert
@@ -73,7 +73,7 @@ namespace WebApplication1.Tests
         public async Task Delete_ZonderInloggen_Geeft401()
         {
             // Arrange
-            HttpClient client = _factory.CreateClient();
+            HttpClient client = _factory.CreateApiClient();
             // Act
             HttpResponseMessage response = await client.DeleteAsync("/api/projects/1");
             // Assert

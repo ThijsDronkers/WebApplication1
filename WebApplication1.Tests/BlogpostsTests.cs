@@ -13,7 +13,7 @@ public class BlogpostsTests : IClassFixture<TestApiFactory>
     public async Task GetAll_ZonderInloggen_Geeft200()
     {
         // Arrange
-        HttpClient client = _factory.CreateClient();
+        HttpClient client = _factory.CreateApiClient();
         // Act
         HttpResponseMessage response = await client.GetAsync("/api/blogposts");
         // Assert
@@ -36,7 +36,7 @@ public class BlogpostsTests : IClassFixture<TestApiFactory>
     public async Task GetById_OnbekendId_Geeft404()
     {
         // Arrange
-        HttpClient client = _factory.CreateClient();
+        HttpClient client = _factory.CreateApiClient();
         // Act
         HttpResponseMessage response = await client.GetAsync("/api/blogposts/999999");
         // Assert
@@ -47,7 +47,7 @@ public class BlogpostsTests : IClassFixture<TestApiFactory>
     public async Task Post_ZonderInloggen_Geeft401()
     {
         // Arrange
-        HttpClient client = _factory.CreateClient();
+        HttpClient client = _factory.CreateApiClient();
         // Act
         HttpResponseMessage response = await client.PostAsJsonAsync("/api/blogposts", TestData.Blogpost);
         // Assert
@@ -58,7 +58,7 @@ public class BlogpostsTests : IClassFixture<TestApiFactory>
     public async Task Put_ZonderInloggen_Geeft401()
     {
         // Arrange
-        HttpClient client = _factory.CreateClient();
+        HttpClient client = _factory.CreateApiClient();
         // Act
         HttpResponseMessage response = await client.PutAsJsonAsync("/api/blogposts/1", TestData.Blogpost);
         // Assert
@@ -69,7 +69,7 @@ public class BlogpostsTests : IClassFixture<TestApiFactory>
     public async Task Delete_ZonderInloggen_Geeft401()
     {
         // Arrange
-        HttpClient client = _factory.CreateClient();
+        HttpClient client = _factory.CreateApiClient();
         // Act
         HttpResponseMessage response = await client.DeleteAsync("/api/blogposts/1");
         // Assert

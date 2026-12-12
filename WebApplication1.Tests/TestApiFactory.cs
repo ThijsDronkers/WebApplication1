@@ -1,6 +1,7 @@
 ﻿using WebApplication1;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
@@ -19,14 +20,12 @@ namespace WebApplication1.Tests
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Testing");
-            builder.ConfigureAppConfiguration((context, config) =>
-            {
-                config.AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["ConnectionStrings:DefaultConnection"] =
-                        "Server=(localdb)\\MSSQLLocalDB;Database=PortfolioDb_Test;Trusted_Connection=True;TrustServerCertificate=True"
-                });
-            });
+            // Lokaal: LocalDB. In GitHub Actions (Linux) bestaat LocalDB niet;
+            // daar zet de workflow TEST_CONNECTION_STRING naar een SQL Server-container.
+            string connectie = Environment.GetEnvironmentVariable("TEST_CONNECTION_STRING")
+                ?? "Server=(localdb)\\MSSQLLocalDB;Database=PortfolioDb_Test;Trusted_Connection=True;TrustServerCertificate=True";
+            // UseSetting werkt al vóórdat Program.cs de connectionstring leest.
+            builder.UseSetting("ConnectionStrings:DefaultConnection", connectie);
         }
 
         // 2. Maak de testdatabase schoon klaar
@@ -55,9 +54,18 @@ namespace WebApplication1.Tests
             return host;
         }
 
+        // Een client die cookies bewaart en bij POST/PUT/DELETE automatisch een CSRF-token meestuurt.
+        // HTTPS omdat de cookies buiten Development het Secure-vlag hebben.
+        public HttpClient CreateApiClient()
+        {
+            HttpClient client = CreateDefaultClient(new Uri("https://localhost"),
+                new CsrfHandler(), new CookieContainerHandler());
+            return client;
+        }
+
         public async Task<HttpClient> CreateClientAsRoleAsync(string role)
         {
-            HttpClient client = CreateClient();
+            HttpClient client = CreateApiClient();
             string email = $"{role.ToLowerInvariant()}-{Guid.NewGuid():N}@test.nl";
             string password = "Test123!Aa";
 
