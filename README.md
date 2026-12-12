@@ -391,7 +391,7 @@ dist/assets/index-BcOtPMmb.js   250.46 kB │ gzip: 78.75 kB
 | `/projects/1` direct openen via nginx | `200` (React Router neemt het over) |
 | `docker compose down` + `up` | Project nog aanwezig (named volume) |
 
-### Live controle (Azure, eerste publicatie)
+### Live controle (Azure)
 
 Workflow-run: `verify` ✔, `publish` ✔, `deploy` ✔.
 
