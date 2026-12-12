@@ -131,6 +131,8 @@ jobs:
         run: |
           set -euo pipefail
           dotnet tool restore
+          # De bundle wordt voor Linux gebouwd: eerst restoren voor die runtime.
+          dotnet restore "$API_PROJECT" -r linux-x64
           mkdir -p out
           dotnet ef migrations bundle \
             --project "$API_PROJECT" --startup-project "$API_PROJECT" \
