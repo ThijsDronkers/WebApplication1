@@ -60,7 +60,7 @@ function Layout() {
       </main>
 
       <footer className="site-footer">
-        <p>© 2026 Thijs Dronkers · Portfolio · versie 1</p>
+        <p>© 2026 Thijs Dronkers · Portfolio · versie 2</p>
       </footer>
     </>
   );

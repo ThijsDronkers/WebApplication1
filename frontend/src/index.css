@@ -1,70 +1,80 @@
-:root {
-  --achtergrond: #f6f7f9;
-  --tekst: #1d2330;
-  --zacht: #5b6475;
-  --rand: #d9dde5;
-  --accent: #1f5fbf;
-  --accent-donker: #174a95;
-  --gevaar: #b3261e;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  line-height: 1.6;
-  color: var(--tekst);
-  background: var(--achtergrond);
-}
-
+/* Stijl overgenomen van mijn portfolio uit opdracht 2 */
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
-#root { display: flex; flex-direction: column; flex: 1; }
 
-a { color: var(--accent); }
-a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
+body {
+  background-color: #B7CDBB;
+  color: #17130A;
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
 }
 
+#root { display: flex; flex-direction: column; min-height: 100vh; }
+
+/* Header en navigatie: goud, gecentreerd */
 .site-header {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;
-  padding: 1rem 2rem; background: #fff; border-bottom: 1px solid var(--rand);
+  background-color: #D4AF37;
+  text-align: center;
+  padding: 10px;
 }
-.logo { font-weight: 700; font-size: 1.25rem; text-decoration: none; color: var(--tekst); }
-.site-header nav { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
-.site-header nav a { text-decoration: none; }
-.site-header nav a.active { font-weight: 700; text-decoration: underline; }
-.gebruiker { color: var(--zacht); font-size: 0.9rem; }
+.logo { display: block; font-size: 1.6rem; font-weight: bold; color: #17130A; text-decoration: none; margin-bottom: 8px; }
+.site-header nav { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 30px; }
+.site-header nav a { color: black; text-decoration: none; }
+.site-header nav a.active { text-decoration: underline; }
+.gebruiker { font-size: 0.9rem; }
 
-main { flex: 1; width: 100%; max-width: 860px; margin: 0 auto; padding: 2rem; }
-.smal { max-width: 420px; }
+main { flex: 1; width: 100%; max-width: 900px; margin: 0 auto; padding: 20px; }
+.smal { max-width: 450px; margin: 0 auto; }
 
-.site-footer { padding: 1rem 2rem; text-align: center; color: var(--zacht); border-top: 1px solid var(--rand); background: #fff; }
-
-.kop-met-knop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
-
-.kaarten { list-style: none; padding: 0; display: grid; gap: 1rem; }
-.kaart { background: #fff; border: 1px solid var(--rand); border-radius: 8px; padding: 1rem 1.25rem; }
-.kaart h2 { margin: 0 0 0.25rem; font-size: 1.2rem; }
-.meta { color: var(--zacht); margin: 0; }
+/* Projecten en blogposts als gouden kaartjes */
+.kop-met-knop { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.kaarten { list-style: none; padding: 0; text-align: center; }
+.kaart {
+  display: inline-block;
+  width: 40%;
+  min-height: 120px;
+  padding: 20px;
+  margin: 10px;
+  background-color: #D4AF37;
+  border: 2px solid black;
+  box-shadow: 5px 5px black;
+  vertical-align: top;
+  text-align: left;
+}
+.kaart h2 { margin-top: 0; font-size: 1.2rem; }
+.kaart a { color: black; }
+.meta { margin: 0; }
 .tekst { white-space: pre-line; }
 
-.formulier { display: flex; flex-direction: column; gap: 0.35rem; }
-.formulier label { font-weight: 600; margin-top: 0.75rem; }
+/* Formulieren */
+.formulier { display: grid; gap: 6px; }
+.formulier label { font-weight: bold; margin-top: 10px; }
 .formulier input, .formulier textarea {
-  font: inherit; padding: 0.5rem 0.65rem; border: 1px solid var(--rand); border-radius: 6px; background: #fff;
+  width: 100%; padding: 10px; border: 2px solid #333; background: white; font: inherit;
 }
-.formulier [aria-invalid="true"] { border-color: var(--gevaar); }
-.hulp { margin: 0; font-size: 0.85rem; color: var(--zacht); }
-.veldfout { margin: 0; color: var(--gevaar); font-size: 0.9rem; }
+.hulp { margin: 0; font-size: 0.85rem; }
+.veldfout { margin: 0; color: #8b0000; }
 
-.knoppen { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.25rem 0; }
+/* Knoppen */
+.knoppen { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
 .knop {
-  display: inline-block; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none;
-  padding: 0.5rem 1rem; border-radius: 6px; border: 1px solid var(--accent);
-  background: var(--accent); color: #fff;
+  display: inline-block; padding: 8px 14px; font: inherit; cursor: pointer; text-decoration: none;
+  background-color: #D4AF37; color: black; border: 2px solid black; box-shadow: 3px 3px black;
 }
-.knop:hover { background: var(--accent-donker); }
+.knop.secundair { background-color: #DCE8DF; }
+.knop.gevaar { background-color: #8b0000; color: white; }
 .knop:disabled { opacity: 0.6; cursor: not-allowed; }
-.knop.secundair { background: #fff; color: var(--accent); }
-.knop.gevaar { background: var(--gevaar); border-color: var(--gevaar); }
-.formulier .knop { align-self: flex-start; margin-top: 1rem; }
+.formulier .knop { justify-self: start; margin-top: 12px; }
 
-.melding { padding: 0.75rem 1rem; border-radius: 6px; margin: 1rem 0; }
-.melding.fout { background: #fdecea; border: 1px solid #f5c2be; color: #6b1a14; }
+.melding.fout { background: #fdecea; border: 2px solid #8b0000; padding: 10px; margin: 10px 0; }
+
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline: 3px solid black; outline-offset: 3px;
+}
+
+footer, .site-footer { background: #D4AF37; text-align: center; padding: 5px; }
+
+@media screen and (max-width: 768px) {
+  .kaart { display: block; width: 100%; margin: 10px 0; }
+  .site-header nav { gap: 15px; }
+}
