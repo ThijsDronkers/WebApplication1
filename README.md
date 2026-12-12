@@ -313,28 +313,46 @@ De testclient (`CreateApiClient()` in `TestApiFactory.cs`) gebruikt `CsrfHandler
 
 Inloggen bij Azure gaat via **OIDC** (`azure/login`): er staat geen Azure-wachtwoord in de YAML. Het SQL-wachtwoord in de `verify`-job hoort bij een tijdelijke testcontainer die na de job verdwijnt. Het is dus geen echt geheim.
 
-## Publiceren op Azure (eenmalige inrichting)
+## Publiceren op Azure
 
-Volgt de stappen van `docs/AZURE_STAPPEN.md` uit MovieLab les 11/12, maar met **Azure SQL Database** in plaats van PostgreSQL.
+**Live:** <https://ca-portfolio-web.ashybay-d0250ae3.switzerlandnorth.azurecontainerapps.io>
 
-1. **Resource group** met daarin:
-   - Azure Container Registry (Basic, admin-account uit)
-   - Container Apps environment (Consumption)
-   - API Container App: **interne** ingress, poort 8080, max. 1 replica
-   - Web Container App: **publieke** HTTPS-ingress, poort 8080, max. 1 replica, *Allow insecure connections* uit
-   - Azure SQL server + database `PortfolioDb` (serverless/Basic). Firewall: geen regel voor "alle IP's"; voeg de uitgaande IP's van de Container Apps-omgeving toe.
-2. **API Container App configureren**:
-   - secret `db-connection` = `Server=tcp:<server>.database.windows.net,1433;Database=PortfolioDb;User ID=<gebruiker>;Password=<wachtwoord>;Encrypt=True;`
-   - env `ConnectionStrings__DefaultConnection` = secretref `db-connection`
-   - env `ASPNETCORE_ENVIRONMENT` = `Production` (dan krijgen de cookies `Secure`)
-   - env `ASPNETCORE_FORWARDEDHEADERS_ENABLED` = `true` (de ingress beëindigt HTTPS. Zo weet de API dat het verzoek HTTPS was)
-   - optioneel `Seed__AdminEmail` / `Seed__AdminPassword` als secrets
-3. **Managed identity** op beide apps met rol `AcrPull` op de registry.
-4. **GitHub**: environment `azure`, app-registratie met federated credential (OIDC) en rollen *Contributor* op de resource group + *AcrPush* op de registry.
-   - Variables: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `RESOURCE_GROUP`, `ACR_NAME`, `ACR_LOGIN_SERVER`, `API_APP`, `WEB_APP`, `SQL_SERVER` (naam zonder `.database.windows.net`)
-   - Secret: `DB_CONNECTION` (connectionstring met schemarechten voor de migraties)
-   - Repository-variabele `ENABLE_AZURE_DEPLOYMENT` = `true`
-5. Push naar `master`: de workflow test, publiceert en rolt uit. De URL staat in de samenvatting van de run.
+### Hoe het is ingericht
+
+Een Azure for Students-abonnement mag alleen in een paar regio's resources maken (Germany West Central, Norway East, Denmark East, Austria East, Switzerland North). Niet elke dienst was in elke regio beschikbaar. Daarom:
+
+| Resource | Naam | Regio | Instellingen |
+|---|---|---|---|
+| Resource group | `rg-portfolio` | Germany West Central | |
+| Container Registry | `portfoliothijs07ec06` | Germany West Central | Basic, admin-account uit |
+| Container Apps environment | `cae-portfolio` | Switzerland North | Workload profiles (Consumption) |
+| API Container App | `ca-portfolio-api` | Switzerland North | **interne** ingress, poort 8080, 0–1 replica |
+| Web Container App | `ca-portfolio-web` | Switzerland North | **publieke** HTTPS-ingress (HTTP → HTTPS), poort 8080, 0–1 replica |
+| Azure SQL server + database | `sql-portfolio-07ec06-aus` / `PortfolioDb` | Austria East | Basic (5 DTU, 2 GB), TLS 1.2 |
+| Managed identity `id-portfolio-acrpull` | | | `AcrPull` op de registry; de apps halen hiermee hun images op |
+| Managed identity `id-portfolio-github` | | | Federated credential voor GitHub (OIDC), `Contributor` op de resource group, `AcrPush` op de registry |
+
+Germany West Central nam geen nieuwe SQL-servers aan. Daar kon ook geen gewone Container Apps-omgeving meer bij. De eerste omgeving werd een "express"-omgeving, en die ondersteunt geen managed identity voor de registry.
+
+**API-configuratie (Container App):**
+- secret `db-connection` (de connectionstring) → env `ConnectionStrings__DefaultConnection=secretref:db-connection`
+- `ASPNETCORE_ENVIRONMENT=Production` → cookies krijgen `Secure`
+- `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` → de ingress beëindigt HTTPS; zo weet de API dat het verzoek HTTPS was. Dat is veilig, omdat de API alleen intern bereikbaar is.
+
+**SQL-firewall:** regel "Allow Azure services" (0.0.0.0), zodat de Container Apps erbij kunnen. Er is geen regel voor het hele internet. De workflow maakt per run een tijdelijke regel voor het IP van de runner en verwijdert die daarna weer.
+
+### GitHub
+
+- Environment **`azure`**, alleen te gebruiken vanaf `master`.
+- Variables: `AZURE_CLIENT_ID` (de client-id van `id-portfolio-github`), `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `RESOURCE_GROUP`, `ACR_NAME`, `ACR_LOGIN_SERVER`, `API_APP`, `WEB_APP`, `SQL_SERVER`.
+- Secret: `DB_CONNECTION` (connectionstring voor de migraties).
+- Repository-variabele `ENABLE_AZURE_DEPLOYMENT=true`.
+- Het subject van de federated credential gebruikt het nieuwe formaat met vaste ID's: `repo:ThijsDronkers@<id>/WebApplication1@<id>:environment:azure`. Opvragen kan met `gh api repos/ThijsDronkers/WebApplication1/actions/oidc/customization/sub`.
+
+### Problemen die ik tegenkwam
+
+- `global.json` zet de .NET SDK vast op 10. De GitHub-runner had standaard SDK 11, en daarmee faalde de migratiebundle.
+- Vóór `dotnet ef migrations bundle --target-runtime linux-x64` is `dotnet restore -r linux-x64` nodig.
 
 **Tweede publicatie:** pas een zichtbare tekst aan (bijvoorbeeld de footer in `frontend/src/App.jsx`: `versie 1` → `versie 2`), commit en push. Na de run staat de nieuwe tekst online, en projecten en blogposts die eerder zijn aangemaakt staan er nog (de database wordt niet opnieuw gemaakt, alleen nieuwe migraties worden uitgevoerd).
 
@@ -372,6 +390,21 @@ dist/assets/index-BcOtPMmb.js   250.46 kB │ gzip: 78.75 kB
 | `POST /api/projects` als Editor met lege titel | `400` met fouten per veld |
 | `/projects/1` direct openen via nginx | `200` (React Router neemt het over) |
 | `docker compose down` + `up` | Project nog aanwezig (named volume) |
+
+### Live controle (Azure, eerste publicatie)
+
+Workflow-run: `verify` ✔, `publish` ✔, `deploy` ✔.
+
+| Controle | Resultaat |
+|---|---|
+| `http://…` openen | `301` → `https://…` |
+| `GET /api/projects` | `200` (lege lijst na de eerste migratie) |
+| Registreren zonder `X-CSRF-TOKEN` | `400` |
+| Registreren + inloggen met token | `200` |
+| `Set-Cookie` na inloggen | `Portfolio.Session=…; path=/; secure; samesite=lax; httponly` |
+| `GET /api/auth/me` | `{"email":"…","roles":["Gast"]}` |
+| `POST /api/projects` als Gast | `403` |
+| `/projects/1` direct openen | `200` (nginx geeft `index.html`) |
 
 ## AI-gebruik
 
