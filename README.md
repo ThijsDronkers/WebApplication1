@@ -420,5 +420,4 @@ De data blijft bewaard, omdat de database niet opnieuw wordt gemaakt. De workflo
 
 ## AI-gebruik
 
-<!-- Vul dit zelf eerlijk aan per onderdeel, zoals de rubric vraagt. -->
-Bij opdracht 5 en 6 heb ik Claude Code (Anthropic) gebruikt als hulp bij: het opzetten van de React-structuur op basis van MovieLab les 9–12, de CSRF-/cookie-configuratie, de Dockerfiles, `compose.yaml` en de GitHub Actions-workflow. Ik heb alle code doorgelopen, lokaal getest (zie Bewijs) en kan elk onderdeel uitleggen.
+
