@@ -1,0 +1,167 @@
+name: Portfolio CI en CD
+
+# 1. verify  : xUnit-tests + React-build. Faalt er iets, dan stopt alles hier.
+# 2. publish : Docker-images bouwen en naar Azure Container Registry pushen (alleen na verify).
+# 3. deploy  : EF-migraties op Azure SQL + Container Apps bijwerken naar de nieuwe image.
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portfolio-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  API_PROJECT: WebApplication1/WebApplication1.csproj
+  TEST_PROJECT: WebApplication1.Tests/WebApplication1.Tests.csproj
+  DB_CONTEXT: PortfolioDBContext
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    # LocalDB bestaat niet op Linux: de tests gebruiken hier een tijdelijke SQL Server-container.
+    services:
+      sql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          # Wegwerpwachtwoord voor een tijdelijke testcontainer die na de job verdwijnt. Geen echt geheim.
+          MSSQL_SA_PASSWORD: CiOnly_Test_123!
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P 'CiOnly_Test_123!' -Q 'SELECT 1' || exit 1"
+          --health-interval 10s --health-timeout 5s --health-retries 12 --health-start-period 20s
+    env:
+      TEST_CONNECTION_STRING: "Server=localhost,1433;Database=PortfolioDb_Test;User Id=sa;Password=CiOnly_Test_123!;TrustServerCertificate=True"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: xUnit-tests
+        run: dotnet test "$TEST_PROJECT" -c Release
+      - name: React-build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+  publish:
+    needs: verify
+    # Zet de repositoryvariabele ENABLE_AZURE_DEPLOYMENT pas op true als Azure is ingericht (zie README).
+    if: vars.ENABLE_AZURE_DEPLOYMENT == 'true' && github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: azure
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Aanmelden bij ACR
+        run: az acr login --name "${{ vars.ACR_NAME }}"
+      - uses: docker/setup-buildx-action@v3
+      - name: API-image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: WebApplication1/Dockerfile
+          push: true
+          platforms: linux/amd64
+          tags: ${{ vars.ACR_LOGIN_SERVER }}/portfolio-api:${{ github.sha }}
+      - name: React-image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: frontend/Dockerfile
+          push: true
+          platforms: linux/amd64
+          tags: ${{ vars.ACR_LOGIN_SERVER }}/portfolio-web:${{ github.sha }}
+
+  deploy:
+    needs: publish
+    runs-on: ubuntu-latest
+    environment: azure
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
+      SQL_SERVER: ${{ vars.SQL_SERVER }}
+      API_APP: ${{ vars.API_APP }}
+      WEB_APP: ${{ vars.WEB_APP }}
+      ACR_LOGIN_SERVER: ${{ vars.ACR_LOGIN_SERVER }}
+      DB_CONNECTION: ${{ secrets.DB_CONNECTION }}
+      ConnectionStrings__DefaultConnection: ${{ secrets.DB_CONNECTION }}
+      FIREWALL_RULE: gh-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Tijdelijke firewallregel voor deze runner
+        run: |
+          set -euo pipefail
+          RUNNER_IP=$(curl -4fsS https://api.ipify.org)
+          az sql server firewall-rule create \
+            --resource-group "$RESOURCE_GROUP" --server "$SQL_SERVER" \
+            --name "$FIREWALL_RULE" \
+            --start-ip-address "$RUNNER_IP" --end-ip-address "$RUNNER_IP" --output none
+      - name: EF Core-migraties uitvoeren
+        run: |
+          set -euo pipefail
+          dotnet tool restore
+          mkdir -p out
+          dotnet ef migrations bundle \
+            --project "$API_PROJECT" --startup-project "$API_PROJECT" \
+            --context "$DB_CONTEXT" --configuration Release \
+            --self-contained --target-runtime linux-x64 --output out/efbundle
+          cd out
+          ./efbundle --connection "$DB_CONNECTION"
+      - name: Firewallregel opruimen
+        if: always()
+        run: |
+          az sql server firewall-rule delete \
+            --resource-group "$RESOURCE_GROUP" --server "$SQL_SERVER" \
+            --name "$FIREWALL_RULE" --output none
+      - name: Nieuwe API-versie
+        run: |
+          az containerapp ingress enable -g "$RESOURCE_GROUP" -n "$API_APP" \
+            --type internal --target-port 8080 --transport auto --output none
+          az containerapp update -g "$RESOURCE_GROUP" -n "$API_APP" \
+            --image "$ACR_LOGIN_SERVER/portfolio-api:$GITHUB_SHA" --output none
+      - name: Nieuwe frontend-versie
+        run: |
+          set -euo pipefail
+          API_HOST=$(az containerapp show -g "$RESOURCE_GROUP" -n "$API_APP" \
+            --query properties.configuration.ingress.fqdn -o tsv)
+          az containerapp ingress enable -g "$RESOURCE_GROUP" -n "$WEB_APP" \
+            --type external --target-port 8080 --transport auto --output none
+          az containerapp update -g "$RESOURCE_GROUP" -n "$WEB_APP" \
+            --image "$ACR_LOGIN_SERVER/portfolio-web:$GITHUB_SHA" \
+            --set-env-vars "API_ORIGIN=https://$API_HOST" --output none
+      - name: URL tonen
+        run: |
+          WEB_HOST=$(az containerapp show -g "$RESOURCE_GROUP" -n "$WEB_APP" \
+            --query properties.configuration.ingress.fqdn -o tsv)
+          printf 'Website: https://%s\n' "$WEB_HOST" >> "$GITHUB_STEP_SUMMARY"
